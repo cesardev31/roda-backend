@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: roda-postgres
+    restart: unless-stopped
+    command: ["postgres", "-c", "max_connections=40"]
+    environment:
+      POSTGRES_DB: roda_credit
+      POSTGRES_USER: roda
+      POSTGRES_PASSWORD: roda_dev_password
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U roda -d roda_credit"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - roda_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  roda_postgres_data:
+
