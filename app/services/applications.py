@@ -4,7 +4,8 @@ from app.schemas.credit import (
     ApplicantCreate,
     ApplicationCreate,
     ApplicationResponse,
-    SimulationRequest,
+    SimulationResponse,
+    VehicleType,
 )
 from app.services.credit_calculator import CreditCalculator
 
@@ -21,19 +22,25 @@ class ApplicationService:
         record = await self.repository.create(payload, simulation)
         return self.to_response(record)
 
-    def to_response(self, record: CreditApplication) -> ApplicationResponse:
-        request = SimulationRequest(
-            vehicle_type=record.vehicle_type,
+    @staticmethod
+    def to_response(record: CreditApplication) -> ApplicationResponse:
+        # Every figure comes from the row, so the response stays internally consistent
+        # even if the rate or the formula changes after the application was created.
+        # Only the schedule is derived, from those same persisted numbers.
+        simulation = SimulationResponse(
+            vehicle_type=VehicleType(record.vehicle_type),
             vehicle_value=record.vehicle_value,
             down_payment=record.down_payment,
             term_months=record.term_months,
+            monthly_interest_rate=record.monthly_interest_rate,
+            financed_amount=record.financed_amount,
+            monthly_payment=record.monthly_payment,
+            total_interest=record.total_interest,
+            total_payment=record.total_payment,
+            payment_plan=CreditCalculator(record.monthly_interest_rate).build_schedule(
+                record.financed_amount, record.term_months, record.monthly_payment
+            ),
         )
-        # Rebuild with the persisted rate so old applications remain stable after config changes.
-        simulation = CreditCalculator(record.monthly_interest_rate).simulate(request)
-        simulation.financed_amount = record.financed_amount
-        simulation.monthly_payment = record.monthly_payment
-        simulation.total_interest = record.total_interest
-        simulation.total_payment = record.total_payment
         return ApplicationResponse(
             id=record.id,
             applicant=ApplicantCreate(

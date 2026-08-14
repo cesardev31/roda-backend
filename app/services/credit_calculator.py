@@ -29,7 +29,7 @@ class CreditCalculator:
             )
 
         regular_payment = self._monthly_payment(principal, request.term_months)
-        schedule = self._schedule(principal, request.term_months, regular_payment)
+        schedule = self.build_schedule(principal, request.term_months, regular_payment)
         total_payment = money(sum((item.payment for item in schedule), Decimal("0")))
         total_interest = money(total_payment - principal)
 
@@ -50,9 +50,13 @@ class CreditCalculator:
         factor = (Decimal("1") + rate) ** months
         return money(principal * rate * factor / (factor - Decimal("1")))
 
-    def _schedule(
+    def build_schedule(
         self, principal: Decimal, months: int, regular_payment: Decimal
     ) -> list[PaymentItem]:
+        """Amortization schedule for an already known principal and installment."""
+        if principal <= 0:
+            return []
+
         balance = principal
         schedule: list[PaymentItem] = []
         for installment in range(1, months + 1):

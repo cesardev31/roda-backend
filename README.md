@@ -76,7 +76,7 @@ El frontend no calcula cuotas. Al registrar una solicitud, el backend vuelve a c
 
 ### Snapshot financiero en la solicitud
 
-Además de los datos de entrada se guardan tasa, valor financiado, cuota y totales. Es una desnormalización deliberada: permite auditar exactamente qué resultado recibió el usuario, aunque la tasa configurable cambie después. La tabla detallada se reconstruye con la tasa persistida para no duplicar 60 filas por simulación.
+Además de los datos de entrada se guardan tasa, valor financiado, cuota y totales. Es una desnormalización deliberada: permite auditar exactamente qué resultado recibió el usuario, aunque la tasa configurable cambie después. La tabla detallada no se almacena, para no duplicar hasta 60 filas por simulación: al consultar una solicitud se deriva a partir de esos mismos valores persistidos (valor financiado, cuota y tasa), de modo que plan y totales no pueden desviarse entre sí aunque la fórmula cambie.
 
 ### `Decimal` para dinero
 
